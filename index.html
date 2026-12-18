@@ -1,0 +1,903 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>洛克王国·蛋组配对助手</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:-apple-system,"PingFang SC","Microsoft YaHei",sans-serif;background:#f4f6f8;color:#222;padding:12px;max-width:960px;margin:0 auto}
+h1{font-size:20px;margin:8px 0 14px;color:#1a5fb4}
+h2{font-size:16px;margin:0 0 8px;color:#333}
+.tabs{display:flex;gap:6px;margin-bottom:12px;flex-wrap:wrap}
+.tabs button{flex:1;min-width:90px;padding:10px;border:none;border-radius:8px;background:#e3e7ec;font-size:15px;cursor:pointer}
+.tabs button.on{background:#1a5fb4;color:#fff;font-weight:bold}
+.sec-title{font-size:16px;font-weight:bold;color:#1a5fb4;margin:16px 4px 8px;padding-left:10px;border-left:4px solid #1a5fb4}
+.sec-title .sub{font-weight:normal;color:#666;font-size:13px;margin-left:6px}
+.roster-card{border-left:4px solid #8a6fd6}
+.roster-card h3{margin:0 0 6px}
+.tag-lib{background:#e6f4ea;color:#137333}
+.page{display:none}.page.on{display:block}
+.card{background:#fff;border-radius:10px;padding:12px;margin-bottom:10px;box-shadow:0 1px 3px rgba(0,0,0,.08)}
+.card h3{font-size:15px;margin-bottom:6px;display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}
+.ops{display:flex;gap:4px;flex-wrap:wrap;align-items:center}
+.btn{padding:7px 12px;border:none;border-radius:6px;background:#1a5fb4;color:#fff;font-size:14px;cursor:pointer}
+.btn.g{background:#26a269}.btn.r{background:#d32f2f}.btn.y{background:#f0a020}
+.btn.sm{padding:4px 8px;font-size:13px}
+input,select,textarea{padding:7px;border:1px solid #ccc;border-radius:6px;font-size:14px;font-family:inherit;width:100%}
+label{display:block;font-size:13px;color:#666;margin:8px 0 3px}
+.row{display:flex;gap:8px;flex-wrap:wrap}.row>div{flex:1;min-width:120px}
+.chip{display:inline-block;padding:5px 10px;margin:3px;border-radius:14px;background:#e8ecf1;font-size:13px;cursor:pointer;border:1px solid transparent}
+.chip.on{background:#1a5fb4;color:#fff}
+.tag{display:inline-block;padding:2px 8px;margin:2px;border-radius:10px;font-size:12px;background:#eef}
+.t-egg{background:#e3f2e8;color:#1c7c3c}.t-medal{background:#fff4e0;color:#a05a00}.t-lock{background:#f0f0f0;color:#999}
+.t-fem{background:#ffd9e5;color:#b3124f;font-weight:bold}
+.male{background:#e3f0ff;color:#1a5fb4}.female{background:#ffe8ee;color:#c2185b}.unknown{background:#eee;color:#888}
+.match-badge{font-size:12px;padding:2px 8px;border-radius:10px;margin-left:6px}
+.mb-best{background:#26a269;color:#fff}.mb-good{background:#94c748;color:#fff}.mb-block{background:#d32f2f;color:#fff}
+.card.best{border:2px solid #26a269}.card.blocked{opacity:.6}
+.mini{font-size:12px;color:#888}
+.empty{text-align:center;color:#999;padding:30px 10px;background:#fff;border-radius:10px}
+.warn{background:#fff3e0;border-left:4px solid #f0a020;padding:8px;margin:8px 0;font-size:14px}
+.ok{background:#e8f5e9;border-left:4px solid #26a269;padding:8px;margin:8px 0;font-size:14px}
+.grp{background:#fff;border-radius:8px;margin-bottom:8px;overflow:hidden;border:1px solid #e6eaef}
+.grp-h{padding:10px;background:#f0f4f8;display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}
+.grp-b{padding:8px}
+.grp.locked{background:#fafafa}
+.local-note{background:#fffbe6;padding:4px 8px;margin-top:4px;border-radius:4px;font-size:12px;color:#8a6d00}
+.sub{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;padding:7px 0;border-top:1px dashed #e6eaef}
+.mchip{display:inline-flex;align-items:center;gap:4px;padding:3px 8px;margin:3px;border-radius:12px;font-size:13px}
+.mchip .x{cursor:pointer;font-weight:bold;color:#c62828;padding:0 2px}
+
+.tag-multi{background:#fff2cc;color:#8a5300;font-weight:bold;border:1px solid #e0b558}
+.tag-multi2{background:#fbe3ef;color:#b3124f;font-weight:bold;border:1px solid #f0abc9}
+.mb-tip{background:#fff8e6;border:1px solid #e7c97a;border-left:4px solid #f0a020;color:#7a4d00;padding:8px 10px;border-radius:6px;margin:8px 0;font-size:13px;line-height:1.7}
+.mb-tip b{color:#b5650d}
+.mb-tip .em{color:#c2185b;font-weight:bold}
+.card.mb-hl{background:#fffdf5;box-shadow:inset 0 0 0 2px #f0c46b}
+.mchip.mb-hl-chip{box-shadow:inset 0 0 0 1px #e0b558}
+</style>
+</head>
+<body>
+<h1>洛克王国 · 蛋组配对助手</h1>
+
+<div class="tabs">
+<button class="on" onclick="tab(0)">配对查询</button>
+<button onclick="tab(1)">本地精灵库</button>
+<button onclick="tab(2)">蛋组管理</button>
+<button onclick="tab(3)">数据</button>
+</div>
+
+<!-- 页签0 配对查询 -->
+<div class="page on">
+<div class="card">
+<h2>配对查询</h2>
+<div class="mb-tip"><b>名称形态提示：</b>此处精灵名称<span class="em">默认按最终形态名称</span>填写；<b>多分支进化精灵请<span class="em">输入最小形态名称</span></b>（如 果冻→抹茶布丁/熔岩布丁/冰布丁、小灵面→幽冥眼），系统会自动识别其同蛋组的其余形态。<br>即使<b>本机精灵库为空</b>，只要输入目标名称或点选蛋组，下方「② 蛋组库候选」会<span class="em">自动显示该精灵所在同蛋组的全部精灵</span>作为配对参考；目标名称命中名册时还会<span class="em">自动确认其所属蛋组</span>。</div>
+<div class="row">
+<div><label>目标精灵（公/母）</label><input id="qname" list="dl" placeholder="输入名称" onchange="renderQ()"><datalist id="dl"></datalist></div>
+<div><label>性别筛选</label><select id="qsex" onchange="renderQ()"><option value="">全部</option><option>公</option><option>母</option></select></div>
+<div><label>体型牌</label><select id="qsize" onchange="renderQ()"><option value="">全部</option><option>大块头</option><option>小不点</option><option>无体型牌</option></select></div>
+</div>
+<div class="row">
+<div><label>声音牌</label><select id="qvoice" onchange="renderQ()"><option value="">全部</option><option>婉转声</option><option>粗嗓门</option><option>无声音牌</option></select></div>
+<div><label>备注搜索</label><input id="qnote" placeholder="关键词" onchange="renderQ()"></div>
+</div>
+<div class="row">
+<div><label>排序</label><select id="qsort" onchange="renderQ()"><option value="best">最优配对</option><option value="egg">共同蛋组数</option><option value="medal">相同牌数</option><option value="name">名称</option></select></div>
+<div><label>相同牌≥</label><select id="qsame" onchange="renderQ()"><option>0</option><option>1</option><option>2</option></select></div>
+<div><label>选项</label><select id="qopt" onchange="renderQ()"><option value="ex">仅显示可配对</option><option value="all">显示全部</option></select></div>
+</div>
+<label>蛋组筛选（不选=全部）</label><div id="qeggs"></div>
+<div class="ops" style="margin-top:10px">
+<button class="btn g" onclick="quickPair()">快速配对</button>
+<button class="btn y" onclick="resetQ()">重置</button>
+<span class="mini" id="qcnt"></span>
+</div>
+<div id="qwarn"></div>
+</div>
+<div class="sec-title">① 精灵库候选<span class="sub">你已登记的精灵，可直接判断能否配对</span></div>
+<div id="qlist"></div>
+<div class="sec-title" id="qrsTitle">② 蛋组库候选<span class="sub">所选蛋组登记的全部精灵（图鉴参考）</span></div>
+<div id="qroster"></div>
+</div>
+
+<!-- 页签1 本地精灵库 -->
+<div class="page">
+<div class="card">
+<h2 id="formTitle">新增精灵</h2>
+<div class="row">
+<div><label>名称 *</label><input id="pname" placeholder="如：水蓝蓝（同种族可重复添加，自动合并显示）" oninput="syncSexLock()"></div>
+<div><label>性别 *</label><select id="psex"><option>公</option><option>母</option><option>性别不明</option></select></div>
+</div>
+<div class="row">
+<div><label>体型牌</label><select id="psize"><option value="">无</option><option>大块头</option><option>小不点</option></select></div>
+<div><label>声音牌</label><select id="pvoice"><option value="">无</option><option>婉转声</option><option>粗嗓门</option></select></div>
+</div>
+<label>所属蛋组（点击选择）</label><div id="peggs"></div>
+<label>备注</label><textarea id="pnote" rows="2"></textarea>
+<label>本地备注（仅本机显示）</label><textarea id="plocalnote" rows="1"></textarea>
+<div class="ops" style="margin-top:10px">
+<button class="btn g" onclick="savePet()">保存</button>
+<button class="btn" onclick="clearForm()">清空</button>
+</div>
+<div id="pwarn"></div>
+</div>
+<div class="ops"><span class="mini" id="mcnt"></span></div>
+<div id="mlist"></div>
+</div>
+
+<!-- 页签2 蛋组管理 -->
+<div class="page">
+<div class="card">
+<h2>新增蛋组</h2>
+<div class="row"><div><input id="gname" placeholder="蛋组名称"></div><div><button class="btn g" onclick="addEgg()">添加蛋组</button></div></div>
+</div>
+<div class="card">
+<h2>添加精灵到蛋组</h2>
+<p class="mini">蛋组名单独立维护，与「本地精灵库」互不影响；此处只登记名称，不区分公母。</p>
+<div class="row">
+<div><label>选择蛋组</label><select id="gtarget"></select></div>
+<div><label>精灵名称 *</label><input id="gpname" placeholder="登记到该蛋组的精灵名称"></div>
+</div>
+<div class="mb-tip"><b>多分支进化高亮规则：</b>输入<b>最小形态</b>名称，其余「最大形态」将<span class="em">默认按名一并登记到同一蛋组</span>并高亮（<span class="tag tag-multi">多分支</span>／<span class="tag tag-multi2">分支形态</span>）。内置多分支精灵：<span id="mbRuleList"></span></div>
+<div class="ops" style="margin-top:10px"><button class="btn g" onclick="addPetToEgg()">加入蛋组</button><button class="btn y" onclick="completeMultiBranch()">一键补全多分支形态</button></div>
+<div id="gwarn"></div>
+</div>
+<div class="ops"><span class="mini" id="gcnt"></span></div>
+<div id="glist"></div>
+</div>
+
+<!-- 页签3 数据 -->
+<div class="page">
+<div class="card">
+<h2>数据管理</h2>
+<p class="mini">数据保存在浏览器本地（localStorage），换设备或换浏览器需先导出再导入。</p>
+<div class="ops" style="margin-top:12px">
+<button class="btn g" onclick="exportAll()">导出 JSON</button>
+<button class="btn y" onclick="importAll()">导入 JSON</button>
+<button class="btn r" onclick="resetData()">重置全部</button>
+</div>
+</div>
+</div>
+
+<script>
+/* ===== 常量 ===== */
+var LOCK_EGG = '不可生蛋';
+var BASE_EGGS = ['巨灵组','天空组','昆虫组','动物组','两栖组','妖精组','植物组','拟人组','软体组','大地组','魔力组','海洋组','龙组','机械组'];
+var BASE_NOEGG = ["迪莫", "阿布", "冥古龙", "圣羽翼王", "龙息帕尔", "绒仙子", "极光千兽", "地绡银龙", "龙嵴金脉", "机幕方舟", "离心舞者", "加尔", "黑化加尔", "爆焰喷喷", "雪怪", "胡桃王子", "凡鹰", "月使鹭纳", "圣凯布米龙"];
+/* 标准蛋组名册（S5 图鉴口径，来源 sw.json）：各可孵蛋组的内置登记名单 */
+var BASE_ROSTER = {"魔力组":["火神","水灵","幽冥眼","幻影灵菇","荆棘电环","果冻","梦悠悠","巨灵石","圣代甜甜","夜枭","烟花伯爵","星云旅者","未完虫","摇铃魔偶","影子剪纸"],"植物组":["奇丽花","幽影树","格兰球","菊花梨","伊贝粉粉","幻影灵菇","燃薪虫","兽花蕾","风滚暮虫","怖哭菇","炮米花","半朽蜜灵果","蹦蹦花","九幽菇","冬虫夏瓜","蒲公英娃娃","海枝枝"],"动物组":["恶魔狼","月牙雪熊","呼呼猪","地鼠","栗鼠","治愈兔","火红尾","猴麦仔","鸡麻麻","黑猫巫师","雅丹鬃","尖嘴狐仙","白金独角兽","壳栗丝鼠","魔力猫","花影羚羊","电球咩咩","星光狮","獠牙猪","海豹船长","流浪鼠","卷胡巨獭","音速犬","针叶巡林","炽心勇狮","白发路路","梦想三三","蹦床松鼠","巨噬针鼹","影狸","怒目怂猫","皇家狮鹫","爵士鹿","寒音蛇","裘卡","红绒十字","春花兔","饮雪狂兽","珀尔鼬","刨雪鹅","绒光优优","遁地鼠","音碟吼","霹雳迪迪","徘徊爪爪","巨鼓象","宝藏沙狐","火羽","黑手浣熊"],"巨灵组":["火神","瞌睡王","雪巨人","梦想三三","烈火守护","波多西","火焰猿","乌拉塔","深蓝鲸","寂灭骨龙","布克棱岩","白金独角兽","画精灵","千棘盔","恶魔红钻","噼啪鸟","书魔虫","罗隐","圣剑-X","月牙雪熊","夜枭","夜游魔","邪眼巨魔","火巨人","森巨人","雷神之子","玳塔","障眼魔","暮星辰"],"海洋组":["深蓝鲸","月亮砣","龙鱼","利灯鱼","千棘盔","琉璃水母","鲸羽","滴溜豚","阿瓦鲨","彩蝶鲨","圆号鱼","鳗尾兽","里拉鳐","闪电鳗鱼","布丁","冰钻布鲁斯","滴廿豚","海枝枝","墨鱿士"],"天空组":["可丽鸡","粉星仔","鸭吉吉","公平鸽","高脚鹬","锤头鹳","卷毛鸭","斑枭","翼龙","觅觅蝠","岚鸟","蒲公英娃娃","咔咔鸟","皇家狮鹫","星星眼","鸡麻麻","魔眷鸟","噼啪鸟","火羽","刨雪鹅","花魁蜂后","彩蝶鲨","电企鹅","铠甲虫","友爱星飞","泥吼牙","夜游魔","乖乖鹄","帕帕斯卡","厉毒修萝","溯源钟"],"两栖组":["水泡壳","石冠王蜥","鳗尾兽","寒音蛇","深蓝鲸","加油蟹","卷胡巨獭","锤头鹳","游蛇魔使","玳塔","沙咔蟹","卡瓦重","嗜波螺","卷毛鸭","上岸蛙","乖乖鹄","海豹船长","深渊蛙"],"昆虫组":["燃薪虫","窃光蚊","花衣蝶","邪眼巨魔","未完虫","化蝶","花魁蜂后","铠甲虫","飞飞钥","蝎子王","风滚暮虫","陨星虫","芋香巨角蛛","测风蝉","恶魔红钻","冬虫夏瓜","毛头小蛛"],"大地组":["石冠王蜥","罗隐","记忆石","布克棱岩","晶石蜗","巨灵石","仪式巨像","嗜波螺","嘟嘟锅","霹雳迪迪","蝎子王","星星眼"],"机械组":["贝古斯","立方人","声波缇塔","烟花伯爵","权杖-V","迷迷箱怪","圣剑-X","溯源钟","测风蝉","波多西","音碟吼","帕帕斯卡","巨鼓象","飞飞钥"],"拟人组":["帅帅魔偶","立方人","火焰猿","雪影娃娃","朔夜伊芙","蝴蝶陶陶","黑手浣熊","魔力猫","瞌睡王","古啦多","雪巨人","森巨人","深渊蛙","魔草巫灵","怒目怂猫","可丽鸡","雷神之子","火巨人","花衣蝶","影狸","流浪鼠","白发路路","厉毒修萝","小丑公爵","徘徊爪爪","炮米花"],"妖精组":["雪影娃娃","酷拉","红绒十字","叮叮恶魔","嘟嘟锅","朔夜伊芙","黑猫巫师","雪灵","卡洛儿","棋棋","里拉鳐","裘卡","格兰球","春花兔","梦悠悠","鲸羽","守夜烛","稻草人","魔眷鸟","仪式巨像","圆号鱼","魔草巫灵","游蛇魔使","书魔虫","小丑公爵","克莱因龙","暮星辰","友爱星飞","画精灵","粉星仔","半朽蜜灵果","圆环鲸羽","沙咔蟹","帅帅魔偶","卡拉波斯","布灵布灵","古德帽帽","珀尔鼬","摇铃魔偶","小皮球","加油蟹","障眼魔","稻草守护者","影子剪纸","星云旅者","智辉章脑"],"龙组":["翼龙","伊兰亚龙","龙鱼","寂灭骨龙","克莱因龙"],"软体组":["伊贝粉粉","卡洛儿","圣代甜甜","化蝶","晶石蜗","冰钻布鲁斯","小皮球","智辉章脑","琉璃水母","墨鱿士"]};
+/* S5 图鉴口径：以下精灵仅有雌性个体，无法充当父方（种公），只能当妈——蛋的物种随母亲 */
+var ONLY_FEMALE = ['小夜','大耳帽兜'];
+/* 旧存档组名迁移（旧 16 组 → S5 赛季 14 个可孵蛋组）：
+   巨龙组→龙组、怪兽组→巨灵组、矿石组→大地组、精灵组→魔力组、乖乖组→妖精组、不定型组→软体组 */
+var GROUP_RENAME = { '巨龙组': '龙组', '怪兽组': '巨灵组', '矿石组': '大地组', '精灵组': '魔力组', '乖乖组': '妖精组', '不定型组': '软体组' };
+var KEY = 'lk_egg_helper_v1';
+/* ===== 多分支进化对照（最小形态 与 默认最大形态） =====
+   一个「最小形态」满足特定条件时可进化为多个互斥的「最大形态」。
+   在蛋组登记/精灵录入时输入最小形态名称，工具会自动把其余「最大形态」
+   默认按名一并归入同一蛋组，并以「多分支 / 分支形态」徽标高亮。 */
+var MULTI_BRANCH_EVO = [
+  { min: '果冻',     maxes: ['抹茶布丁', '熔岩布丁', '冰布丁'] },
+  { min: '墨鱿士',   maxes: ['混乱鱿彩', '秩序鱿墨'] },
+  { min: '小灵面',   maxes: ['幽冥眼'] },
+  { min: '毛头小蛛', maxes: ['捕尘长绒', '食尘短绒'] },
+  { min: '书卷守护', maxes: ['古卷执政官', '古卷匣魔兽'] }
+];
+var EVO_BRANCH = {};
+MULTI_BRANCH_EVO.forEach(function (b) {
+  EVO_BRANCH[b.min] = { min: b.min, maxes: b.maxes.slice(), role: 'min' };
+  b.maxes.forEach(function (m) { EVO_BRANCH[m] = { min: b.min, maxes: b.maxes.slice(), role: 'max' }; });
+});
+function branchOf(n) { return EVO_BRANCH[String(n == null ? '' : n).trim()] || null; }
+function isMultiBranch(n) { return !!branchOf(n); }
+function branchMaxes(n) { var b = branchOf(n); return b ? b.maxes.slice() : []; }
+function mbTagHtml(n) {
+  var b = branchOf(n); if (!b) return '';
+  return b.role === 'min'
+    ? '<span class="tag tag-multi" title="多分支进化：最小形态，输入后默认登记其全部最大形态">多分支</span>'
+    : '<span class="tag tag-multi2" title="多分支进化：最大形态，默认随最小形态一并登记">分支形态·' + esc(b.min) + '</span>';
+}
+function mbTipHtml(n, lead) {
+  var b = branchOf(n); if (!b) return '';
+  var mx = b.maxes.map(function (m) { return '<span class="em">' + esc(m) + '</span>'; }).join(' / ');
+  if (b.role === 'min')
+    return (lead || '') + '<b>' + esc(b.min) + '</b> 为多分支进化精灵：输入最小形态名称后，其余默认最大形态为 ' + mx + '（已按同名蛋组一并登记）。';
+  return (lead || '') + '<span class="em">' + esc(n) + '</span> 是多分支进化的最大形态，其最小形态为 <b>' + esc(b.min) + '</b>（同族分支形态：' + mx + '）。';
+}
+function branchMiniLine(n) {
+  var b = branchOf(n); if (!b) return '';
+  return b.role === 'min'
+    ? '输入最小形态，默认登记最大形态：' + b.maxes.join(' / ')
+    : '属于多分支精灵「' + b.min + '」的最大形态';
+}
+
+/* ===== 状态 =====
+   eggs        : 蛋组名称列表（始终含「不可生蛋」）
+   groupRoster : { 蛋组名: [精灵名,...] } —— 蛋组管理独立名单，不与 pets 互通
+   pets        : 本地精灵库（只存可繁殖、由用户登记的个体；同种族可多条，合并显示）
+   marks/localNotes : 按精灵名称共享
+*/
+var eggs = [], pets = [], groupRoster = {}, marks = [], localNotes = {}, pEggs = [], qEggs = [], editIdx = -1;
+
+/* ===== 归一化（读取 / 导入共用） ===== */
+function mapGroup(g) { return GROUP_RENAME[g] || g; }
+function normalize(d) {
+  var e = (d && Array.isArray(d.eggs)) ? d.eggs.map(mapGroup) : [];
+  var out = [LOCK_EGG];
+  e.concat(BASE_EGGS).forEach(function (g) { if (g !== LOCK_EGG && out.indexOf(g) < 0) out.push(g); });
+  var roster = {};
+  out.forEach(function (g) { roster[g] = []; });
+  Object.keys(BASE_ROSTER).forEach(function (k) {
+    if (!roster[k]) { roster[k] = []; if (out.indexOf(k) < 0) out.push(k); }
+    BASE_ROSTER[k].forEach(function (n) { if (n && roster[k].indexOf(n) < 0) roster[k].push(n); });
+  });
+  if (d && d.groupRoster && typeof d.groupRoster === 'object') {
+    Object.keys(d.groupRoster).forEach(function (k0) {
+      if (!Array.isArray(d.groupRoster[k0])) return;
+      var k = mapGroup(k0);
+      if (!roster[k]) { roster[k] = []; out.push(k); }
+      d.groupRoster[k0].forEach(function (n) { if (n && roster[k].indexOf(n) < 0) roster[k].push(n); });
+    });
+  }
+  BASE_NOEGG.forEach(function (n) { if (roster[LOCK_EGG].indexOf(n) < 0) roster[LOCK_EGG].push(n); });
+  var ps = [];
+  var src = (d && Array.isArray(d.pets)) ? d.pets : [];
+  src.forEach(function (p) {
+    if (!p || typeof p !== 'object' || !p.name) return;
+    var be = [];
+    if (Array.isArray(p.eggs)) p.eggs.forEach(function (x) {
+      if (x === LOCK_EGG) return;
+      var g = mapGroup(x);
+      if (be.indexOf(g) < 0) be.push(g);
+    });
+    var wasLock = Array.isArray(p.eggs) && p.eggs.indexOf(LOCK_EGG) >= 0;
+    if (be.length === 0 && wasLock) {
+      if (roster[LOCK_EGG].indexOf(p.name) < 0) roster[LOCK_EGG].push(p.name);
+      return;
+    }
+    ps.push({ name: p.name, sex: onlyFemale(p.name) ? '母' : (p.sex || '性别不明'), size: p.size || '', voice: p.voice || '', eggs: be, note: p.note || '' });
+  });
+  var m = (d && Array.isArray(d.marks)) ? d.marks.filter(function (x) { return typeof x === 'string'; }) : [];
+  var ln = (d && d.localNotes && typeof d.localNotes === 'object') ? d.localNotes : {};
+  return { eggs: out, pets: ps, groupRoster: roster, marks: m, localNotes: ln };
+}
+
+/* ===== 存取 ===== */
+function load() {
+  try {
+    var raw = localStorage.getItem(KEY);
+    if (raw) {
+      var d = JSON.parse(raw);
+      if (d && Array.isArray(d.eggs) && Array.isArray(d.pets)) {
+        var n = normalize(d);
+        eggs = n.eggs; pets = n.pets; groupRoster = n.groupRoster; marks = n.marks; localNotes = n.localNotes;
+        return;
+      }
+    }
+  } catch (e) { console.warn('读取本地数据失败，使用初始数据', e); }
+  var n = normalize(null);
+  eggs = n.eggs; pets = n.pets; groupRoster = n.groupRoster; marks = []; localNotes = {};
+}
+function persist() {
+  try { localStorage.setItem(KEY, JSON.stringify({ eggs: eggs, pets: pets, groupRoster: groupRoster, marks: marks, localNotes: localNotes, ver: 4 })); }
+  catch (e) { alert('保存失败：' + e.message); }
+}
+
+/* ===== 工具 ===== */
+function esc(s) {
+  return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) {
+    return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
+  });
+}
+function breedEggs(p) { return (p && Array.isArray(p.eggs)) ? p.eggs.filter(function (e) { return e !== LOCK_EGG; }) : []; }
+function commonEggs(a, b) {
+  if (!a || !b || !Array.isArray(a.eggs) || !Array.isArray(b.eggs)) return [];
+  return a.eggs.filter(function (e) { return e !== LOCK_EGG && b.eggs.indexOf(e) >= 0; });
+}
+function allMedals(p) {
+  var m = [];
+  if (!p) return m;
+  if (p.size) m.push(p.size);
+  if (p.voice) m.push(p.voice);
+  return m;
+}
+function sameMedals(a, b) { var B = allMedals(b); return allMedals(a).filter(function (x) { return B.indexOf(x) >= 0; }); }
+function medalCount(p) { return allMedals(p).length; }
+function sexTag(s) { return s === '公' ? 'male' : (s === '母' ? 'female' : 'unknown'); }
+function onlyFemale(n) { return ONLY_FEMALE.indexOf(String(n || '').trim()) >= 0; }
+function noteOf(p) { return (p && p.note) ? p.note : ''; }
+function localOf(name) { return localNotes[name] ? localNotes[name] : ''; }
+function findByName(name) { return pets.filter(function (p) { return p && p.name === name; })[0] || null; }
+function rosterNames(g) { return (groupRoster[g] || []).slice(); }
+/* 按名册/多分支自动推导精灵所属蛋组 */
+function eggsOf(name) {
+  var nm = String(name == null ? '' : name).trim();
+  if (!nm) return [];
+  var out = [];
+  function pushE(g) { if (g && g !== LOCK_EGG && out.indexOf(g) < 0) out.push(g); }
+  var lib = findByName(nm);
+  if (lib) breedEggs(lib).forEach(pushE);
+  Object.keys(groupRoster).forEach(function (g) {
+    if (g === LOCK_EGG) return;
+    if ((groupRoster[g] || []).indexOf(nm) >= 0) pushE(g);
+  });
+  var b = branchOf(nm);
+  if (b) {
+    [b.min].concat(b.maxes).forEach(function (sib) {
+      if (sib === nm) return;
+      Object.keys(groupRoster).forEach(function (g) {
+        if (g === LOCK_EGG) return;
+        if ((groupRoster[g] || []).indexOf(sib) >= 0) pushE(g);
+      });
+    });
+  }
+  return out;
+}
+function eggsOfSource(name) {
+  var nm = String(name == null ? '' : name).trim();
+  if (!nm) return '';
+  var lib = findByName(nm);
+  if (lib && breedEggs(lib).length) return '库内登记';
+  var direct = false;
+  Object.keys(groupRoster).forEach(function (g) { if (g !== LOCK_EGG && (groupRoster[g] || []).indexOf(nm) >= 0) direct = true; });
+  if (direct) return '标准名册';
+  if (branchOf(nm)) return '进化/分支推导';
+  return '';
+}
+
+/* ===== 页签 ===== */
+function tab(i) {
+  var pages = document.querySelectorAll('.page');
+  for (var k = 0; k < pages.length; k++) pages[k].classList.toggle('on', k === i);
+  var btns = document.querySelectorAll('.tabs button');
+  for (var b = 0; b < btns.length; b++) btns[b].classList.toggle('on', b === i);
+  render();
+}
+
+/* ===== 蛋组管理（独立名单，不分公母） ===== */
+function addEgg() {
+  var el = document.getElementById('gname');
+  var n = el.value.trim();
+  if (!n) return alert('请输入蛋组名称');
+  if (eggs.indexOf(n) >= 0) return alert('蛋组「' + n + '」已存在');
+  eggs.push(n); groupRoster[n] = []; el.value = '';
+  persist(); render();
+}
+function renameEgg(old) {
+  if (old === LOCK_EGG) return alert('系统内置「' + LOCK_EGG + '」不可重命名');
+  var n = prompt('重命名蛋组「' + old + '」为：', old);
+  if (n == null) return;
+  var name = n.trim();
+  if (!name) return alert('名称不能为空');
+  if (eggs.indexOf(name) >= 0) return alert('已存在同名蛋组「' + name + '」');
+  eggs = eggs.map(function (e) { return e === old ? name : e; });
+  groupRoster[name] = groupRoster[old] || []; delete groupRoster[old];
+  pets.forEach(function (p) { if (p && Array.isArray(p.eggs)) p.eggs = p.eggs.map(function (e) { return e === old ? name : e; }); });
+  qEggs = qEggs.map(function (e) { return e === old ? name : e; });
+  pEggs = pEggs.map(function (e) { return e === old ? name : e; });
+  persist(); render();
+}
+function delEgg(name) {
+  if (name === LOCK_EGG) return alert('系统内置「' + LOCK_EGG + '」不可删除');
+  var cnt = rosterNames(name).length;
+  if (cnt > 0 && !confirm('蛋组「' + name + '」登记了 ' + cnt + ' 个精灵名单，删除后该组及名单一并移除（不影响精灵库），继续？')) return;
+  eggs = eggs.filter(function (e) { return e !== name; });
+  delete groupRoster[name];
+  pets.forEach(function (p) { if (p && Array.isArray(p.eggs)) p.eggs = p.eggs.filter(function (e) { return e !== name; }); });
+  qEggs = qEggs.filter(function (e) { return e !== name; });
+  pEggs = pEggs.filter(function (e) { return e !== name; });
+  persist(); render();
+}
+function addPetToEgg() {
+  var g = document.getElementById('gtarget').value;
+  var box = document.getElementById('gwarn');
+  if (!g) { box.innerHTML = '<div class="warn">当前没有可选蛋组，请先新增蛋组。</div>'; return; }
+  var name = document.getElementById('gpname').value.trim();
+  if (!name) { box.innerHTML = '<div class="warn">请输入精灵名称。</div>'; return; }
+  if (!groupRoster[g]) groupRoster[g] = [];
+  if (groupRoster[g].indexOf(name) >= 0) { box.innerHTML = '<div class="warn">「' + esc(name) + '」已经在「' + esc(g) + '」名单中。</div>'; return; }
+  groupRoster[g].push(name);
+  var b = branchOf(name);
+  var autoAdded = [];
+  if (b) {
+    var extra = (b.role === 'min') ? b.maxes : [b.min].concat(b.maxes.filter(function (m) { return m !== name; }));
+    extra.forEach(function (m) { if (groupRoster[g].indexOf(m) < 0) { groupRoster[g].push(m); autoAdded.push(m); } });
+  }
+  var msg = '<div class="ok">已把「' + esc(name) + '」登记到「' + esc(g) + '」（当前 ' + groupRoster[g].length + ' 个）。</div>';
+  if (b) {
+    msg += '<div class="mb-tip">' + mbTipHtml(name, b.role === 'min' ? '【多分支进化】' : '【分支形态】') + (autoAdded.length ? ' 已默认补入：' + autoAdded.map(function (x) { return '<span class="em">' + esc(x) + '</span>'; }).join('、') + '。' : ' 相关形态此前均已登记。') + '</div>';
+  }
+  box.innerHTML = msg;
+  document.getElementById('gpname').value = '';
+  persist(); render();
+}
+function completeMultiBranch() {
+  var added = [], hit = 0;
+  MULTI_BRANCH_EVO.forEach(function (b) {
+    var g = null;
+    Object.keys(groupRoster).forEach(function (k) {
+      if (g || k === LOCK_EGG) return;
+      var arr = groupRoster[k] || [];
+      if (arr.indexOf(b.min) >= 0 || b.maxes.some(function (m) { return arr.indexOf(m) >= 0; })) g = k;
+    });
+    if (!g) return;
+    hit++;
+    if (!groupRoster[g]) groupRoster[g] = [];
+    [b.min].concat(b.maxes).forEach(function (n) { if (groupRoster[g].indexOf(n) < 0) { groupRoster[g].push(n); added.push(g + '·' + n); } });
+  });
+  persist(); render();
+  var box = document.getElementById('gwarn');
+  if (!hit) { box.innerHTML = '<div class="warn">名册中暂未发现任何多分支精灵形态，请先登记其最小或最大形态，或直接输入最小形态名称后点「加入蛋组」。</div>'; }
+  else if (!added.length) { box.innerHTML = '<div class="mb-tip">已核对 ' + hit + ' 组多分支精灵，各最大形态均已在对应蛋组中，无需补全。</div>'; }
+  else { box.innerHTML = '<div class="mb-tip">已按「最小形态 到 默认最大形态」补全 ' + added.length + ' 个登记：' + added.map(function (x) { return '<span class="em">' + esc(x) + '</span>'; }).join('、') + '。</div>'; }
+}
+function delGroupMember(g, name) {
+  if (!groupRoster[g]) return;
+  groupRoster[g] = groupRoster[g].filter(function (n) { return n !== name; });
+  persist(); render();
+}
+function focusEggAdd(name) {
+  tab(2);
+  var sel = document.getElementById('gtarget');
+  if (sel) sel.value = name;
+  var inp = document.getElementById('gpname');
+  if (inp) inp.focus();
+}
+function renderEggPick() {
+  var sel = document.getElementById('gtarget');
+  if (!sel) return;
+  var cur = sel.value;
+  sel.innerHTML = eggs.map(function (e) { return '<option>' + esc(e) + '</option>'; }).join('');
+  if (cur && eggs.indexOf(cur) >= 0) sel.value = cur;
+}
+
+/* ===== 查询：蛋组筛选条（不含不可生蛋） ===== */
+function renderQChips() {
+  var box = document.getElementById('qeggs');
+  box.innerHTML = eggs.filter(function (e) { return e !== LOCK_EGG; }).map(function (e) {
+    var on = qEggs.indexOf(e) >= 0 ? ' on' : '';
+    return '<span class="chip' + on + '" onclick="tqEgg(\'' + esc(e) + '\')">' + esc(e) + '</span>';
+  }).join('');
+}
+function tqEgg(e) {
+  qEggs = qEggs.indexOf(e) >= 0 ? qEggs.filter(function (x) { return x !== e; }) : qEggs.concat([e]);
+  renderQ();
+}
+
+/* ===== 查询：主渲染 ===== */
+function resetQ() {
+  ['qname', 'qnote'].forEach(function (id) { var el = document.getElementById(id); if (el) el.value = ''; });
+  ['qsex', 'qsize', 'qvoice'].forEach(function (id) { var el = document.getElementById(id); if (el) el.value = ''; });
+  var s = document.getElementById('qsort'); if (s) s.value = 'best';
+  var sm = document.getElementById('qsame'); if (sm) sm.value = '0';
+  var op = document.getElementById('qopt'); if (op) op.value = 'ex';
+  qEggs = []; renderQ();
+}
+function quickPair() {
+  var n = document.getElementById('qname').value.trim();
+  if (!n) return alert('请先输入目标精灵名称');
+  var p = findByName(n);
+  if (!p) {
+    var nEggs = eggsOf(n);
+    if (!nEggs.length) return alert('精灵库与蛋组名册都没有「' + n + '」。请先到「本地精灵库」添加，或在「蛋组管理」登记其蛋组。');
+    var rosterMates = [];
+    nEggs.forEach(function (g) { rosterNames(g).forEach(function (nm) { if (nm && nm !== n && rosterMates.indexOf(nm) < 0) rosterMates.push(nm); }); });
+    return alert('「' + n + '」未在本机精灵库登记，已按名册自动确认蛋组（' + nEggs.join('、') + '）。同蛋组精灵共 ' + rosterMates.length + ' 只，可作配对候选（子代种类跟随母方）：\n\n' + rosterMates.slice(0, 80).map(function (x) { return '· ' + x; }).join('\n') + (rosterMates.length > 80 ? '\n……（共 ' + rosterMates.length + ' 只，详见配对页「② 蛋组库候选」）' : ''));
+  }
+  if (p.sex === '性别不明') return alert('「' + p.name + '」性别不明，无法配对（需一公一母）');
+  var mates = pets.filter(function (x) {
+    return x && x !== p && x.sex !== '性别不明' && x.sex !== p.sex && commonEggs(p, x).length > 0;
+  });
+  if (!mates.length) return alert('当前精灵库中没有可与「' + p.name + '」配对的对象');
+  alert('可与「' + p.name + '」配对的精灵共 ' + mates.length + ' 只：\n\n' +
+    mates.map(function (x) { return '· ' + x.name + '（' + x.sex + '｜共同蛋组：' + commonEggs(p, x).join('、') + '）'; }).join('\n'));
+}
+function renderQ() {
+  function v(id) { var el = document.getElementById(id); return el ? el.value.trim() : ''; }
+  var name = v('qname'), sex = v('qsex'), size = v('qsize'), voice = v('qvoice');
+  var note = v('qnote');
+  var sameMin = parseInt(v('qsame') || '0', 10) || 0;
+  var sort = v('qsort') || 'best';
+  var exSame = v('qopt') === 'ex';
+
+  var libTarget = findByName(name);
+  var targetEggs = (libTarget && breedEggs(libTarget).length) ? breedEggs(libTarget) : eggsOf(name);
+  var tgt = name ? { name: name, sex: libTarget ? libTarget.sex : '', eggs: targetEggs, size: libTarget ? libTarget.size : '', voice: libTarget ? libTarget.voice : '', _virtual: !libTarget } : null;
+  var tgtKnownSex = !!(libTarget && libTarget.sex && libTarget.sex !== '性别不明');
+  var eggsHtml = targetEggs.length
+    ? '<div class="mini" style="margin-top:4px">所属蛋组（来源：' + (eggsOfSource(name) || '自动') + '）：' + targetEggs.map(function (e) { return '<span class="tag t-egg">' + esc(e) + '</span>'; }).join('') + '</div>'
+    : (name ? '<div class="mini" style="margin-top:4px">' + (BASE_NOEGG.indexOf(name) >= 0 ? '该精灵属「不可生蛋」，无蛋组、不可配对。' : '名册与精灵库均未登记该精灵的蛋组，请在「蛋组管理」中登记其蛋组。') + '</div>' : '');
+  var warnBox = document.getElementById('qwarn');
+  if (tgt) {
+    if (!libTarget) warnBox.innerHTML = '<div class="ok">「' + esc(name) + '」未在本机精灵库登记，已<span class="em">按名册/进化链自动确认蛋组</span>，下方以名册模式列出同组精灵作为配对参考。' + eggsHtml + '</div>';
+    else if (tgtKnownSex && libTarget.sex === '公') warnBox.innerHTML = '<div class="ok">「' + esc(name) + '」为公方，将匹配母方精灵；子代种类跟随母方。' + eggsHtml + '</div>';
+    else if (tgtKnownSex && libTarget.sex === '母') warnBox.innerHTML = '<div class="ok">「' + esc(name) + '」为母方，子代种类将跟随该精灵。' + eggsHtml + '</div>';
+    else warnBox.innerHTML = '<div class="warn">「' + esc(name) + '」性别不明，① 区将仅按共同蛋组匹配，精确配对请在「本地精灵库」补充性别。' + eggsHtml + '</div>';
+  } else warnBox.innerHTML = '';
+
+  var list = pets.filter(function (p) {
+    if (!p || !p.name) return false;
+    if (libTarget && p === libTarget) return false;
+    if (sex && p.sex !== sex) return false;
+    if (size) { if (size === '无体型牌') { if (p.size) return false; } else if (p.size !== size) return false; }
+    if (voice) { if (voice === '无声音牌') { if (p.voice) return false; } else if (p.voice !== voice) return false; }
+    if (note) { var t = noteOf(p) + ' ' + localOf(p.name); if (t.indexOf(note) < 0) return false; }
+    if (qEggs.length && !p.eggs.some(function (e) { return qEggs.indexOf(e) >= 0; })) return false;
+    return true;
+  });
+
+  var blocked = 0;
+  var canJudge = !!tgt && tgt.eggs.length > 0;
+  if (canJudge) {
+    var passed = [], fail = [];
+    list.forEach(function (p) {
+      var common = tgt.eggs.filter(function (e) { return e !== LOCK_EGG && p.eggs.indexOf(e) >= 0; });
+      var reason = '';
+      if (tgtKnownSex && p.sex !== '性别不明' && p.sex === tgt.sex) reason = '同性别（需一公一母）';
+      else if (tgtKnownSex && p.sex === '性别不明') reason = '性别不明';
+      else if (!common.length) reason = '无共同蛋组';
+      if (reason) { p._reason = reason; fail.push(p); }
+      else { delete p._reason; p._common = common; p._same = sameMedals(tgt, p); passed.push(p); }
+    });
+    blocked = fail.length;
+    list = exSame ? passed : passed.concat(fail);
+    if (sort === 'best') {
+      var score = function (p) { return p._reason ? -1 : (p._common.length * 10 + p._same.length * 100 + (marks.indexOf(p.name) >= 0 ? 50 : 0)); };
+      list.sort(function (a, b) {
+        if (a._reason && !b._reason) return 1;
+        if (!a._reason && b._reason) return -1;
+        if (a._reason && b._reason) return 0;
+        return score(b) - score(a);
+      });
+    } else if (sort === 'egg') list.sort(function (a, b) { return (b._common ? b._common.length : 0) - (a._common ? a._common.length : 0); });
+    else if (sort === 'medal') list.sort(function (a, b) { return medalCount(b) - medalCount(a); });
+    else if (sort === 'name') list.sort(function (a, b) { return String(a.name).localeCompare(String(b.name), 'zh-CN'); });
+  } else {
+    if (sort === 'name') list.sort(function (a, b) { return String(a.name).localeCompare(String(b.name), 'zh-CN'); });
+    else if (sort === 'medal') list.sort(function (a, b) { return medalCount(b) - medalCount(a); });
+  }
+  if (sameMin > 0) list = list.filter(function (p) { return !p._reason && p._same && p._same.length >= sameMin; });
+
+  document.getElementById('qcnt').textContent =
+    '精灵库 ' + list.length + ' 只' + (tgt ? '（相对「' + tgt.name + '」' + (tgt._virtual ? '·名册模式' : '') + '）' : '') + (blocked ? '，另有 ' + blocked + ' 只不满足配对条件' : '');
+
+  var box = document.getElementById('qlist');
+  if (!list.length) {
+    box.innerHTML = '<div class="empty">' + (tgt ? '精灵库中没有符合条件的配对对象（可在下方「② 蛋组库候选」查看同蛋组精灵）' : (pets.length ? '精灵库暂无匹配，可在「本地精灵库」添加精灵，或选择蛋组查看蛋组库候选' : '本机精灵库为空——输入目标精灵名称或点选蛋组，即可在下方「② 蛋组库候选」自动显示同蛋组精灵作为配对参考')) + '</div>';
+  } else {
+  box.innerHTML = list.map(function (p) {
+    var isBlocked = !!p._reason;
+    var best = !isBlocked && p._common && p._common.length > 0 && p._same && p._same.length >= 1;
+    var badge = isBlocked ? '<span class="match-badge mb-block">不可配对</span>'
+      : (best ? '<span class="match-badge mb-best">最优配对</span>' : '<span class="match-badge mb-good">可配对</span>');
+    var medals = allMedals(p).map(function (m) { return '<span class="tag t-medal">' + esc(m) + '</span>'; }).join('');
+    var eggTags = (onlyFemale(p.name) ? '<span class="tag t-fem">仅雌</span>' : '') + breedEggs(p).map(function (e) { return '<span class="tag t-egg">' + esc(e) + '</span>'; }).join('');
+    var commonTags = (!isBlocked && p._common && p._common.length) ? '<div class="mini" style="margin-top:4px">共同蛋组：' + p._common.map(function (e) { return '<span class="tag t-egg">' + esc(e) + '</span>'; }).join('') + '</div>' : '';
+    var sameTags = (!isBlocked && p._same && p._same.length) ? '<div class="mini">相同牌：' + p._same.map(function (e) { return '<span class="tag t-medal">' + esc(e) + '</span>'; }).join('') + '</div>' : '';
+    var ln = localOf(p.name) ? '<div class="local-note">本地备注：' + esc(localOf(p.name)) + '</div>' : '';
+    var branchLine = branchOf(p.name) ? '<div class="mini" style="margin-top:4px">' + branchMiniLine(p.name) + '</div>' : '';
+    var markBtn = marks.indexOf(p.name) >= 0
+      ? '<button class="btn sm y" onclick="toggleMark(\'' + esc(p.name) + '\')">取消标记</button>'
+      : '<button class="btn sm" onclick="toggleMark(\'' + esc(p.name) + '\')">标记</button>';
+    return '<div class="card' + (best ? ' best' : '') + (isBlocked ? ' blocked' : '') + (branchOf(p.name) ? ' mb-hl' : '') + '">' +
+      '<h3><span>' + esc(p.name) + ' <span class="tag ' + sexTag(p.sex) + '">' + esc(p.sex) + '</span>' + badge + mbTagHtml(p.name) + '</span>' +
+      '<span class="ops">' + markBtn + '<button class="btn sm g" onclick="useAsTarget(\'' + esc(p.name) + '\')">设为目标</button></span></h3>' +
+      (isBlocked ? '<div class="warn">拦截原因：' + esc(p._reason) + '</div>' : '') +
+      ((medals || eggTags) ? '<div>' + medals + eggTags + '</div>' : '') +
+      commonTags + sameTags +
+      (noteOf(p) ? '<div class="mini" style="margin-top:4px">备注：' + esc(noteOf(p)) + '</div>' : '') +
+      ln + branchLine + '</div>';
+  }).join('');
+  }
+
+  /* ===== ② 蛋组库候选：所选蛋组登记的全部精灵 ===== */
+  var rbox = document.getElementById('qroster');
+  var rTitle = document.getElementById('qrsTitle');
+  var showGroups = qEggs.length ? qEggs : (tgt && tgt.eggs.length ? tgt.eggs : []);
+  if (!showGroups.length) {
+    if (rTitle) rTitle.innerHTML = '② 蛋组库候选<span class="sub">所选蛋组（或目标精灵所属蛋组）登记的全部精灵（图鉴参考）</span>';
+    rbox.innerHTML = '<div class="empty">请在上方「蛋组筛选」中点选一个或多个蛋组，或输入目标精灵名称，即可查看该蛋组库登记的全部同组精灵清单。</div>';
+  } else {
+    var nameEggs = {};
+    showGroups.forEach(function (g) {
+      rosterNames(g).forEach(function (nm) {
+        if (!nm) return;
+        if (!nameEggs[nm]) nameEggs[nm] = [];
+        if (nameEggs[nm].indexOf(g) < 0) nameEggs[nm].push(g);
+      });
+    });
+    var rnames = Object.keys(nameEggs).sort(function (a, b) { return String(a).localeCompare(String(b), 'zh-CN'); });
+    if (rTitle) rTitle.innerHTML = '② 蛋组库候选 · 共 ' + rnames.length + ' 只<span class="sub">' + showGroups.map(function (e) { return esc(e); }).join('、') + '（不分公母，作为配对参考）</span>';
+    if (!rnames.length) {
+      rbox.innerHTML = '<div class="empty">所选蛋组暂无登记精灵，可在「蛋组管理」中添加或使用批量导入。</div>';
+    } else {
+      rbox.innerHTML = rnames.map(function (nm) {
+        var lib = findByName(nm);
+        var groups = nameEggs[nm].map(function (e) { return '<span class="tag t-egg">' + esc(e) + '</span>'; }).join('');
+        var commonHtml = '';
+        if (tgt && tgt.eggs.length) {
+          var cg = nameEggs[nm].filter(function (e) { return tgt.eggs.indexOf(e) >= 0; });
+          if (cg.length) commonHtml = '<div class="mini" style="margin-top:4px">与「' + esc(tgt.name) + '」共同蛋组：' + cg.map(function (e) { return '<span class="tag t-egg">' + esc(e) + '</span>'; }).join('') + '</div>';
+        }
+        var status = lib ? ('<span class="tag t-lib">已入库·' + esc(lib.sex) + '</span>') : '<span class="tag t-medal">未入库</span>';
+        var femTag = onlyFemale(nm) ? '<span class="tag t-fem">仅雌</span>' : '';
+        var btn = lib ? '' : '<button class="btn sm g" onclick="quickAddPet(\'' + esc(nm) + '\')">加入精灵库</button>';
+        var branchLine2 = branchOf(nm) ? '<div class="mini" style="margin-top:4px">' + branchMiniLine(nm) + '</div>' : '';
+        return '<div class="card roster-card' + (branchOf(nm) ? ' mb-hl' : '') + '">' +
+          '<h3><span>' + esc(nm) + ' ' + femTag + status + mbTagHtml(nm) + '</span><span class="ops">' + btn + '</span></h3>' +
+          '<div>' + groups + '</div>' + commonHtml + branchLine2 + '</div>';
+      }).join('');
+    }
+  }
+}
+function quickAddPet(name) {
+  var nm = String(name || '').trim();
+  if (!nm) return;
+  if (findByName(nm)) { alert('精灵库中已有「' + nm + '」，请直接在「本地精灵库」编辑其性别与牌面'); tab(1); return; }
+  var be = [];
+  Object.keys(groupRoster).forEach(function (g) {
+    if (g === LOCK_EGG) return;
+    if (groupRoster[g].indexOf(nm) >= 0 && be.indexOf(g) < 0) be.push(g);
+  });
+  pets.push({ name: nm, sex: onlyFemale(nm) ? '母' : '性别不明', size: '', voice: '', eggs: be, note: '' });
+  persist(); render();
+  alert('已把「' + nm + '」加入精灵库（蛋组：' + (be.length ? be.join('、') : '无，未在任何可孵蛋组登记') + '）。请到「本地精灵库」补充性别与体型/声音牌后即可参与配对。');
+  tab(1);
+}
+function useAsTarget(n) {
+  document.getElementById('qname').value = n;
+  renderQ();
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+
+/* ===== 本地精灵库 ===== */
+function clearForm() {
+  editIdx = -1;
+  document.getElementById('formTitle').textContent = '新增精灵';
+  ['pname', 'pnote', 'plocalnote'].forEach(function (id) { var el = document.getElementById(id); if (el) el.value = ''; });
+  var sx = document.getElementById('psex'); if (sx) sx.value = '公';
+  var sz = document.getElementById('psize'); if (sz) sz.value = '';
+  var vc = document.getElementById('pvoice'); if (vc) vc.value = '';
+  pEggs = [];
+  var w = document.getElementById('pwarn'); if (w) w.innerHTML = '';
+  syncSexLock();
+  render();
+}
+function editPet(i) {
+  var p = pets[i];
+  if (!p) return;
+  editIdx = i;
+  document.getElementById('formTitle').textContent = '编辑精灵：' + p.name;
+  document.getElementById('pname').value = p.name || '';
+  document.getElementById('psex').value = p.sex || '公';
+  document.getElementById('psize').value = p.size || '';
+  document.getElementById('pvoice').value = p.voice || '';
+  document.getElementById('pnote').value = p.note || '';
+  document.getElementById('plocalnote').value = localNotes[p.name] || '';
+  pEggs = breedEggs(p).slice();
+  tab(1);
+  syncSexLock();
+}
+/* 仅雌性精灵：性别锁死为「母」，并在表单给出提醒 */
+function syncSexLock() {
+  var ni = document.getElementById('pname'); if (!ni) return;
+  var n = (ni.value || '').trim();
+  var sx = document.getElementById('psex');
+  var w = document.getElementById('pwarn');
+  var on = onlyFemale(n);
+  if (sx) {
+    Array.prototype.forEach.call(sx.options, function (o) { o.disabled = on && (o.value || o.textContent) !== '母'; });
+    if (on) sx.value = '母';
+  }
+  if (w) {
+    var htmlW = '';
+    if (on) htmlW += '<div class="warn"><span class="tag t-fem">仅雌性</span> 「' + esc(n) + '」没有雄性个体，性别已锁定为「母」：它只能当妈，不能当种公（异色／炫彩无法经由它作为父方传递）。</div>';
+    var bb = branchOf(n);
+    if (bb) htmlW += '<div class="mb-tip">' + mbTipHtml(n, '【多分支进化提示】') + (bb.role === 'min' ? '（登记个体后，去「蛋组管理」加入蛋组时会自动带入其余最大形态）' : '') + '</div>';
+    if (editIdx < 0 && n && !pEggs.length) {
+      var autoE = eggsOf(n);
+      if (autoE.length) { pEggs = autoE.slice(); htmlW += '<div class="ok">已按名册/进化链<span class="em">自动划分蛋组</span>：' + autoE.map(function (x) { return '<span class="tag t-egg">' + esc(x) + '</span>'; }).join('') + '（可手动增减）。</div>'; refreshPeggs(); }
+    }
+    w.innerHTML = htmlW;
+  }
+}
+function savePet() {
+  var name = document.getElementById('pname').value.trim();
+  if (!name) return alert('请输入精灵名称');
+  var sex = document.getElementById('psex').value;
+  if (onlyFemale(name)) {
+    if (sex !== '母') alert('「' + name + '」仅有雌性个体，性别已自动改为「母」：只能当妈，不能当种公');
+    sex = '母';
+  }
+  var size = document.getElementById('psize').value;
+  var voice = document.getElementById('pvoice').value;
+  var note = document.getElementById('pnote').value.trim();
+  var lnote = document.getElementById('plocalnote').value.trim();
+  var data = { name: name, sex: sex, size: size, voice: voice, eggs: pEggs.slice(), note: note };
+  var oldName = (editIdx >= 0 && pets[editIdx]) ? pets[editIdx].name : null;
+  if (oldName && oldName !== name) {
+    if (localNotes[oldName] !== undefined) { localNotes[name] = localNotes[oldName]; delete localNotes[oldName]; }
+    marks = marks.map(function (m) { return m === oldName ? name : m; });
+  }
+  if (lnote) localNotes[name] = lnote; else if (oldName !== name) delete localNotes[name];
+  if (editIdx >= 0 && pets[editIdx]) pets[editIdx] = data; else pets.push(data);
+  persist(); clearForm();
+}
+function delPet(i) {
+  var p = pets[i];
+  if (!p) return;
+  var rest = pets.filter(function (x, k) { return x && x.name === p.name && k !== i; }).length;
+  if (!confirm('确认删除「' + p.name + '」（' + (p.sex || '性别不明') + '）' + (rest ? '，该种族还有 ' + rest + ' 只其它个体' : '') + '？')) return;
+  pets.splice(i, 1);
+  if (!pets.some(function (x) { return x && x.name === p.name; })) {
+    marks = marks.filter(function (m) { return m !== p.name; });
+    delete localNotes[p.name];
+  }
+  if (editIdx === i) clearForm(); else { persist(); render(); }
+}
+function toggleMark(name) {
+  marks = marks.indexOf(name) >= 0 ? marks.filter(function (m) { return m !== name; }) : marks.concat([name]);
+  persist(); render();
+}
+function renderM() {
+  var box = document.getElementById('mlist');
+  var cnt = document.getElementById('mcnt');
+  if (!pets.length) { cnt.textContent = '精灵库为空'; box.innerHTML = '<div class="empty">精灵库为空<br>「不可生蛋」精灵不在此显示，仅在「蛋组管理」的' + LOCK_EGG + '名单中维护<br>请在上方表单添加可繁殖精灵</div>'; return; }
+  // 按种族(名称)合并
+  var order = [], map = {};
+  pets.forEach(function (p, i) {
+    if (!p || !p.name) return;
+    if (!map[p.name]) { map[p.name] = []; order.push(p.name); }
+    map[p.name].push(i);
+  });
+  cnt.textContent = '共 ' + order.length + ' 个种族 / ' + pets.length + ' 只精灵';
+  box.innerHTML = order.map(function (name) {
+    var idxs = map[name];
+    var recs = idxs.map(function (i) { return pets[i]; });
+    var mNum = 0, fNum = 0, uNum = 0;
+    recs.forEach(function (p) { if (p.sex === '公') mNum++; else if (p.sex === '母') fNum++; else uNum++; });
+    var sexSum = [];
+    if (mNum) sexSum.push('<span class="tag male">公×' + mNum + '</span>');
+    if (fNum) sexSum.push('<span class="tag female">母×' + fNum + '</span>');
+    if (uNum) sexSum.push('<span class="tag unknown">不明×' + uNum + '</span>');
+    var head = '<h3><span>' + esc(name) +
+      ' <span class="mini">×' + idxs.length + '</span> ' + sexSum.join('') + (onlyFemale(name) ? '<span class="tag t-fem">仅雌·只能当妈</span>' : '') + mbTagHtml(name) +
+      (marks.indexOf(name) >= 0 ? '<span class="match-badge mb-best">已标记</span>' : '') + '</span>' +
+      '<span class="ops"><button class="btn sm ' + (marks.indexOf(name) >= 0 ? 'y' : '') + '" onclick="toggleMark(\'' + esc(name) + '\')">' + (marks.indexOf(name) >= 0 ? '取消标记' : '标记') + '</button>' +
+      '<button class="btn sm g" onclick="addFromName(\'' + esc(name) + '\')">再加一只</button></span></h3>';
+    var ln = localOf(name) ? '<div class="local-note">本地备注：' + esc(localOf(name)) + '</div>' : '';
+    var body = idxs.map(function (i) {
+      var p = pets[i];
+      var medals = allMedals(p).map(function (m) { return '<span class="tag t-medal">' + esc(m) + '</span>'; }).join('');
+      var eggTags = breedEggs(p).map(function (e) { return '<span class="tag t-egg">' + esc(e) + '</span>'; }).join('');
+      return '<div class="sub"><span><span class="tag ' + sexTag(p.sex) + '">' + esc(p.sex) + '</span>' + medals + eggTags +
+        (noteOf(p) ? ' <span class="mini">' + esc(noteOf(p)) + '</span>' : '') + '</span>' +
+        '<span class="ops"><button class="btn sm" onclick="editPet(' + i + ')">编辑</button>' +
+        '<button class="btn sm r" onclick="delPet(' + i + ')">删除</button></span></div>';
+    }).join('');
+    return '<div class="card">' + head + ln + body + '</div>';
+  }).join('');
+}
+function addFromName(name) {
+  editIdx = -1;
+  tab(1);
+  document.getElementById('formTitle').textContent = '新增精灵：' + name;
+  document.getElementById('pname').value = name;
+  var sx = document.getElementById('psex');
+  var has = findByName(name);
+  if (sx) sx.value = onlyFemale(name) ? '母' : (has ? (has.sex === '公' ? '母' : '公') : '公');
+  var sz = document.getElementById('psize'); if (sz) sz.value = '';
+  var vc = document.getElementById('pvoice'); if (vc) vc.value = '';
+  document.getElementById('pnote').value = '';
+  document.getElementById('plocalnote').value = '';
+  pEggs = has ? breedEggs(has).slice() : [];
+  render();
+  document.getElementById('psex').focus();
+}
+
+/* ===== 蛋组列表渲染 ===== */
+function renderG() {
+  var box = document.getElementById('glist');
+  document.getElementById('gcnt').textContent = '共 ' + eggs.length + ' 个蛋组（含' + LOCK_EGG + '）';
+  renderEggPick();
+  var mrl = document.getElementById('mbRuleList');
+  if (mrl) mrl.innerHTML = MULTI_BRANCH_EVO.map(function (b) { return '<b>' + esc(b.min) + '</b>→' + b.maxes.map(function (m) { return '<span class="em">' + esc(m) + '</span>'; }).join('／'); }).join('、');
+  box.innerHTML = eggs.map(function (e) {
+    var isLock = (e === LOCK_EGG);
+    var mem = rosterNames(e);
+    var h = '<div class="grp' + (isLock ? ' locked' : '') + '">';
+    h += '<div class="grp-h"><span><b>' + esc(e) + '</b> <span class="mini">（名单 ' + mem.length + ' 个）</span>' +
+      (isLock ? ' <span class="tag t-lock">系统内置</span>' : '') + '</span><span class="ops">' +
+      '<button class="btn sm g" onclick="focusEggAdd(\'' + esc(e) + '\')">添加精灵</button>';
+    if (!isLock) h += '<button class="btn sm" onclick="renameEgg(\'' + esc(e) + '\')">重命名</button>' +
+      '<button class="btn sm r" onclick="delEgg(\'' + esc(e) + '\')">删除</button>';
+    else h += '<span class="mini">不参与配对</span>';
+    h += '</span></div><div class="grp-b">';
+    if (mem.length) {
+      h += mem.map(function (n) {
+        return '<span class="mchip ' + (isLock ? 't-lock' : 't-egg') + (isMultiBranch(n) ? ' mb-hl-chip' : '') + '">' + esc(n) + (onlyFemale(n) ? ' <span class="tag t-fem">仅雌</span>' : '') + mbTagHtml(n) +
+          '<span class="x" title="移出蛋组" onclick="delGroupMember(\'' + esc(e) + '\',\'' + esc(n) + '\')">×</span></span>';
+      }).join('');
+    } else h += '<span class="mini">暂无登记精灵</span>';
+    h += '</div></div>';
+    return h;
+  }).join('');
+}
+
+/* ===== 导入导出 ===== */
+function todayStr() {
+  var d = new Date();
+  return d.getFullYear() + '-' + ('0' + (d.getMonth() + 1)).slice(-2) + '-' + ('0' + d.getDate()).slice(-2);
+}
+function exportAll() {
+  var data = { eggs: eggs, pets: pets, groupRoster: groupRoster, marks: marks, localNotes: localNotes, ver: 4, exportedAt: new Date().toISOString() };
+  var blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
+  var a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = '洛克王国蛋组数据_' + todayStr() + '.json';
+  a.click();
+  URL.revokeObjectURL(a.href);
+}
+function importAll() {
+  var inp = document.createElement('input');
+  inp.type = 'file'; inp.accept = '.json,application/json';
+  inp.onchange = function (ev) {
+    var f = ev.target.files[0]; if (!f) return;
+    var r = new FileReader();
+    r.onload = function () {
+      try {
+        var d = JSON.parse(r.result);
+        if (!d || typeof d !== 'object') throw new Error('格式错误');
+        var n = normalize(d);
+        if (!confirm('导入将覆盖当前全部数据（蛋组 ' + n.eggs.length + ' 个、精灵库 ' + n.pets.length + ' 只），继续？')) return;
+        eggs = n.eggs; pets = n.pets; groupRoster = n.groupRoster; marks = n.marks; localNotes = n.localNotes;
+        persist(); clearForm(); alert('导入成功');
+      } catch (err) { alert('导入失败：' + err.message); }
+    };
+    r.readAsText(f);
+  };
+  inp.click();
+}
+function resetData() {
+  if (!confirm('确认清空全部蛋组与精灵数据？此操作不可恢复！')) return;
+  if (!confirm('再次确认：真的要清空所有数据吗？')) return;
+  localStorage.removeItem(KEY);
+  var n = normalize(null);
+  eggs = n.eggs; pets = n.pets; groupRoster = n.groupRoster; marks = []; localNotes = {}; pEggs = []; qEggs = []; editIdx = -1;
+  persist(); clearForm();
+}
+
+/* ===== 总渲染入口 ===== */
+function render() {
+  var dl = document.getElementById('dl');
+  var seen = {};
+  dl.innerHTML = pets.filter(function (p) {
+    if (!p || !p.name || seen[p.name]) return false; seen[p.name] = 1; return true;
+  }).map(function (p) { return '<option value="' + esc(p.name) + '"></option>'; }).join('');
+  renderQChips();
+  var pe = document.getElementById('peggs');
+  pe.innerHTML = eggs.filter(function (e) { return e !== LOCK_EGG; }).map(function (e) {
+    var on = pEggs.indexOf(e) >= 0 ? ' on' : '';
+    return '<span class="chip' + on + '" onclick="tpEgg(\'' + esc(e) + '\')">' + esc(e) + '</span>';
+  }).join('');
+  renderQ(); renderG(); renderM();
+}
+function refreshPeggs() {
+  var pe = document.getElementById('peggs'); if (!pe) return;
+  pe.innerHTML = eggs.filter(function (e) { return e !== LOCK_EGG; }).map(function (e) {
+    var on = pEggs.indexOf(e) >= 0 ? ' on' : '';
+    return '<span class="chip' + on + '" onclick="tpEgg(\'' + esc(e) + '\')">' + esc(e) + '</span>';
+  }).join('');
+}
+function tpEgg(e) {
+  pEggs = pEggs.indexOf(e) >= 0 ? pEggs.filter(function (x) { return x !== e; }) : pEggs.concat([e]);
+  render();
+}
+
+/* ===== 启动 ===== */
+load();
+render();
+</script>
+</body>
+</html>
